@@ -1255,3 +1255,15 @@ button:focus-visible {
     opacity: 1;
   }
 }
+.demo-pad {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.demo-pad .btn {
+  min-width: 52px;
+  font-size: 20px;
+}
+.demo-board {
+  touch-action: none;
+}

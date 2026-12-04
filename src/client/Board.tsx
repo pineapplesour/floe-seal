@@ -219,7 +219,7 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
       {!small &&
         lv.fish.map((f, i) => (mask & (1 << i) && !(quietMask & (1 << i)) ? <Burst key={`b${i}`} x={xy(lv, f)[0]} y={xy(lv, f)[1]} /> : null))}
       {route && route.length > 1 && (
-        <g className="route" key={route.join(",")}>
+        <g className="route" key={route.join(",")} style={{ opacity: ghost ? 0.3 : 1, transition: "opacity .3s" }}>
           {route.slice(1).map((c, i) => {
             // light at the start, deep blue at the end
             const t = i / Math.max(1, route.length - 2);

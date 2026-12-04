@@ -11,7 +11,7 @@ Floe is a bite-sized daily puzzle that lives inside a Reddit post. Every day at 
 - **Weekend ice cracks.** Saturday and Sunday floes add cracked tiles. A cracked tile holds once, then breaks into open water as soon as you slide off it, and blocks like a rock for the rest of the run. The order of your slides matters.
 - Try to finish in **par**: the fewest slides possible. Par is computed by a solver, so it is always reachable.
 
-New players get a three-slide demo on a tiny floe before their first puzzle.
+New players first play a tiny three-slide tutorial floe (swipe or arrows) before their first real puzzle.
 
 Stuck? **Restart** is free. **Hint** shows the next best slide, but your run is marked as hinted (tracked on the server).
 
@@ -31,7 +31,7 @@ Stuck? **Restart** is free. **Hint** shows the next best slide, but your run is 
 
 ## For moderators
 
-Install the app and it posts today's floe right away. After that a scheduled job posts a new floe every day at 00:01 UTC. Moderators can also use the subreddit menu item "Post today's Floe".
+Install the app and it posts today's floe right away. The menu item "Post the always-today Floe" adds one pinned post that always opens the current floe, so links to it never go stale. After that a scheduled job posts a new floe every day at 00:01 UTC. Moderators can also use the subreddit menu item "Post today's Floe".
 
 ## Tech
 

@@ -87,14 +87,8 @@ const Histogram = ({
   );
 };
 
-// one-time demo for brand new players: three slides on a tiny floe
+// one-time playable tutorial for brand new players: three slides on a tiny floe
 const DEMO: Level = { w: 5, h: 2, cells: '....#.....', start: 0, den: 9, fish: [2], par: 3, tier: 0 };
-const DEMO_STEPS = [
-  { pos: 0, mask: 0, ms: 0, face: 1 as const, text: 'Swipe and the seal slides...' },
-  { pos: 3, mask: 1, ms: 330, face: 1 as const, text: '...all the way, until a rock stops it. Fish get caught on the way.' },
-  { pos: 8, mask: 1, ms: 170, face: 1 as const, text: 'The edge stops it too.' },
-  { pos: 9, mask: 1, ms: 170, face: 1 as const, text: 'All fish caught, so the den opens. Stop inside to win.' },
-];
 const seenDemo = () => {
   try {
     return localStorage.getItem('floe-demo') === '1';
@@ -103,29 +97,90 @@ const seenDemo = () => {
   }
 };
 const Demo = ({ onDone }: { onDone: () => void }) => {
-  const [i, setI] = useState(0);
+  const [st, setSt] = useState({ pos: DEMO.start, mask: 0, ms: 0, face: 1 as 1 | -1, n: 0, last: 'none' as string });
+  const won = st.pos === DEMO.den && st.mask === 1;
+  const go = useCallback(
+    (d: Dir) => {
+      if (won) return;
+      const r = slide(DEMO, st.pos, d, st.mask);
+      if (!r.moved) {
+        sfx.bump();
+        setSt((s) => ({ ...s, last: 'blocked' }));
+        return;
+      }
+      sfx.slide(r.path.length);
+      const caught = r.mask & ~st.mask;
+      if (caught) window.setTimeout(() => sfx.fish(0), 200);
+      setSt({ pos: r.to, mask: r.mask, ms: 90 + r.path.length * STEP_MS, face: d === 'L' ? -1 : d === 'R' ? 1 : st.face, n: st.n + 1, last: caught ? 'caught' : 'moved' });
+      if (r.to === DEMO.den && r.mask === 1) window.setTimeout(() => sfx.win(), 300);
+    },
+    [st, won]
+  );
   useEffect(() => {
-    const id = window.setInterval(() => setI((n) => (n + 1) % DEMO_STEPS.length), 1500);
-    return () => window.clearInterval(id);
-  }, []);
-  const st = DEMO_STEPS[i]!;
+    const m: Record<string, Dir> = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R' };
+    const onKey = (e: KeyboardEvent) => {
+      const d = m[e.key];
+      if (d) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        go(d);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [go]);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const text = won
+    ? 'You got it. Same rules on the real floe, just more ice.'
+    : st.last === 'blocked'
+      ? 'Something is in the way there. Try another direction.'
+      : st.n === 0
+        ? 'Swipe the board or tap an arrow. The seal slides until a rock or the edge stops it. Try right.'
+        : !st.mask
+          ? 'The den stays sealed until the fish is caught. Slide over the fish.'
+          : st.last === 'caught'
+            ? 'Caught it on the way! The den is open now. Slide into it.'
+            : 'Now find a slide that ends in the den.';
   return (
     <div className="demo" role="dialog" aria-label="How to play">
       <div className="demo-card">
-        <b>How the ice works</b>
-        <Board
-          level={DEMO}
-          pos={st.pos}
-          mask={st.mask}
-          quietMask={1}
-          trail={[]}
-          slideMs={st.ms}
-          face={st.face}
-          mood={i === 3 ? 'happy' : 'idle'}
-        />
-        <p>{st.text}</p>
-        <button className="btn primary" onClick={onDone}>
-          Got it, let me play
+        <b>Try it: catch the fish, then rest in the den</b>
+        <div
+          className="demo-board"
+          onPointerDown={(e) => (touch.current = { x: e.clientX, y: e.clientY })}
+          onPointerUp={(e) => {
+            const t = touch.current;
+            touch.current = null;
+            if (!t) return;
+            const dx = e.clientX - t.x;
+            const dy = e.clientY - t.y;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+            go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : dy > 0 ? 'D' : 'U');
+          }}
+        >
+          <Board
+            level={DEMO}
+            pos={st.pos}
+            mask={st.mask}
+            trail={[]}
+            slideMs={st.ms}
+            face={st.face}
+            mood={won ? 'happy' : 'idle'}
+            ghosts={st.n === 0}
+          />
+        </div>
+        <p>{text}</p>
+        {!won && (
+          <div className="demo-pad">
+            {(['L', 'U', 'D', 'R'] as Dir[]).map((d) => (
+              <button key={d} className="btn small" aria-label={`Slide ${DIR_WORD[d]}`} onClick={() => go(d)}>
+                {d === 'L' ? '←' : d === 'U' ? '↑' : d === 'D' ? '↓' : '→'}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className={`btn${won ? ' primary' : ' ghost small'}`} onClick={onDone}>
+          {won ? "Play today's floe" : 'Skip'}
         </button>
       </div>
     </div>
@@ -300,6 +355,7 @@ export const App = () => {
     (d: Dir) => {
       if (!lv || !run || busy || view !== 'play') return;
       if (isWin(lv, run.pos, run.mask)) return;
+      setHintArmed(false);
       const r = slide(lv, run.pos, d, run.mask);
       if (!r.moved) {
         setBump(d);
@@ -379,6 +435,7 @@ export const App = () => {
     tick.current++;
     stopGhost();
     setBusy(false);
+    setHintArmed(false);
     setRun({ pos: lv.start, mask: 0, moves: '', trail: [lv.start] });
     setShownMask(0);
     setQuietMask(0);
