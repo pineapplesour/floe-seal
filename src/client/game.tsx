@@ -172,6 +172,7 @@ export const App = () => {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<Dir | null>(null);
   const [hinted, setHinted] = useState(false);
+  const [hintArmed, setHintArmed] = useState(false);
   const [restarts, setRestarts] = useState(0);
   const [bump, setBump] = useState<Dir | null>(null);
   const [result, setResult] = useState<SolveResponse | ResultsResponse | null>(
@@ -390,6 +391,13 @@ export const App = () => {
   // hints come from the server, which also records that this run used one
   const askHint = useCallback(async () => {
     if (!lv || !run || busy || !data) return;
+    // the first hint of a run asks once: it costs a star and the board rank
+    if (!hinted && !hintArmed) {
+      setHintArmed(true);
+      window.setTimeout(() => setHintArmed(false), 4000);
+      return;
+    }
+    setHintArmed(false);
     try {
       const r = await postJSON<{ dir: Dir | null }>('/api/hint', {
         day: data.day,
@@ -405,7 +413,7 @@ export const App = () => {
     } catch {
       showToast('Could not reach the ice for a hint. Try again.');
     }
-  }, [lv, run, busy, data]);
+  }, [lv, run, busy, data, hinted, hintArmed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -476,6 +484,8 @@ export const App = () => {
 
   const tip = useMemo(() => {
     if (!lv || !run || view !== 'play') return '';
+    if (hintArmed)
+      return 'Tap Hint again to see one slide. A hinted run loses a star and ranks after clean runs.';
     if (hint) return `Hint: slide ${DIR_WORD[hint]}. Hinted runs lose a star.`;
     if (run.moves.length === 0 && lv.cracks?.length)
       return 'Weekend ice: a cracked tile breaks once you slide off it, then blocks like a rock. Swipe to start.';
@@ -495,7 +505,7 @@ export const App = () => {
     if (busy) return 'Wheee...';
     if (left > 0) return `${left} fish to go, then the den.`;
     return '';
-  }, [lv, run, view, hint, busy, shownMask, hinted, full]);
+  }, [lv, run, view, hint, busy, shownMask, hinted, full, hintArmed]);
 
   const openArchive = async () => {
     setSheet('archive');
@@ -528,7 +538,6 @@ export const App = () => {
       await postJSON('/api/comment', {
         day: data.day,
         message: msg,
-        text: shareText(),
       });
       setData((d) =>
         d && d.me ? { ...d, me: { ...d.me, commented: true } } : d
@@ -766,7 +775,7 @@ export const App = () => {
                   onClick={() => void askHint()}
                   disabled={busy}
                 >
-                  {hints ? `Hint · ${hints}` : 'Hint'}
+                  {hintArmed ? 'Sure?' : hints ? `Hint · ${hints}` : 'Hint'}
                 </button>
               </div>
             </>

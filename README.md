@@ -18,13 +18,13 @@ Stuck? **Restart** is free. **Hint** shows the next best slide, but your run is 
 ## The daily loop
 
 - **Same puzzle for everyone.** Each day's floe is generated from the date and checked by a breadth-first solver: it must be solvable, the fish must matter, and there must be exactly one optimal line (checked over 180 days of generated puzzles).
-- **A weekly difficulty curve.** Calm ice on Monday (par 5-6, two fish) builds to a Blizzard on Sunday (par 11-14, four fish). Weekend floes bring cracked ice, and the generator only keeps a weekend floe if its best line really crosses a crack.
+- **A weekly difficulty curve.** Seven named levels, Calm, Mild, Brisk, Breezy, Choppy, Stormy and Blizzard: Calm ice on Monday (par 5-6, two fish) builds to a Blizzard on Sunday (par 11-14, four fish). Weekend floes bring cracked ice, and the generator only keeps a weekend floe if its best line really crosses a crack.
 - **Your first finish is your score.** You can replay for fun, but the board keeps your first solve.
 - **Results card:** your slides vs par, stars, how many players found par and a histogram of everyone's results, with your route drawn on the board as numbered steps. Routes, the day board and the editor sit one tap below under "More from today".
 - **Everyone's tracks:** after you finish, the ice shows where solvers went, plus how most people opened ("58% slid right first").
 - **Watch a route:** replay your own run, the top players' runs or the par line as a ghost seal on the board.
 - **Streaks and flair:** solve today's floe on consecutive days to build a streak; one tap shows it as your user flair in the community (opt-in).
-- **Score thread:** "Comment my score" posts your result from your account as a reply to the pinned score thread (or as a top-level comment if you add a note about your route), so the main thread stays free for discussion.
+- **Score thread:** "Comment my score" posts your result (the line is built on the server from your recorded solve, once per floe) from your account as a reply to the pinned score thread (or as a top-level comment if you add a note about your route), so the main thread stays free for discussion.
 - **Past floes:** the archive lets you play every earlier floe (up to 30 days back). They go on that day's board but never change your streak.
 - **Carve a floe (community puzzles):** players build their own floe in a tile editor. The solver checks it live (it must be solvable, par 3 or more, and at least one fish must force a detour) and it is posted to the subreddit from the player's account with its own board, score thread and ghost routes. Community floes are listed under "Past floes > Community made". Limit: three per player per day.
 - **Next floe teaser:** the result card counts down to tomorrow's floe and its difficulty.

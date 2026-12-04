@@ -178,10 +178,17 @@ export async function recordSolve(
   const n = moves.length;
   // hints are tracked on the server; the client flag can only add a penalty
   if ((await redis.hGet(k.hinted(day), username)) === '1') hinted = true;
-  const started =
-    Number(await redis.hGet(k.plays(day), username)) ||
-    Number(await redis.hGet(k.opened(day), username));
-  const serverSecs = started > 1e12 ? (Date.now() - started) / 1000 : secs;
+  // the clock starts on the first slide (/start). If that call never arrived,
+  // fall back to the time since the post was opened, but never more than the
+  // client's own count, so a tab left open does not cost hours
+  const started = Number(await redis.hGet(k.plays(day), username));
+  const opened = Number(await redis.hGet(k.opened(day), username));
+  const serverSecs =
+    started > 1e12
+      ? (Date.now() - started) / 1000
+      : opened > 1e12
+        ? Math.min((Date.now() - opened) / 1000, Math.max(secs, moves.length))
+        : secs;
   const s = Math.max(1, Math.min(99999, Math.round(serverSecs)));
   const first = await redis.hSetNX(k.res(day), username, JSON.stringify({ moves: n, secs: s, hinted, par: lv.par, route: moves }));
   if (!first) return { official: false, moves: n, par: lv.par };
@@ -230,9 +237,26 @@ export async function enableFlair(username: string, day: string) {
   return me;
 }
 
-export async function commentScore(day: string, username: string, message: string, text: string) {
+export class UserError extends Error {}
+
+// the score line is built here from the stored result, never from client text
+export async function scoreLine(day: string, username: string) {
+  const raw = await redis.hGet(k.res(day), username);
+  if (!raw) throw new UserError('Finish the floe first');
+  const r = JSON.parse(raw) as { moves: number; hinted: boolean; par: number };
+  const meta = await customMeta(day);
+  const name = meta ? `"${meta.title}" (a community floe)` : `Floe #${puzzleNo(day)}`;
+  const st = stars(r.moves, r.par, r.hinted);
+  let streak = 0;
+  if (!meta && day === todayUTC()) streak = Number((await redis.hGet(k.user(username), 'streak')) ?? 0);
+  return `${name}: ${r.moves} slides (par ${r.par}) ${'★'.repeat(st)}${'☆'.repeat(3 - st)}${r.hinted ? ' with hints' : ''}${streak > 1 ? ` · ${streak}-day streak` : ''}`;
+}
+
+export async function commentScore(day: string, username: string, message: string) {
   const postId = await postForDay(day);
-  if (!postId) throw new Error('No post for this day');
+  if (!postId) throw new UserError('No post for this day');
+  if ((await redis.hGet(k.commented(day), username)) === '1') throw new UserError('Your score is already in the thread');
+  const text = await scoreLine(day, username);
   const pin = await redis.get(k.pin(day));
   const msg = message.trim().slice(0, 500);
   const body = msg ? `${text}\n\n${msg}` : text;

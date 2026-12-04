@@ -4,7 +4,7 @@ import type { ArchiveResponse, CarveRequest, CustomsResponse, DayResponse, Error
 import { addDays, puzzleNo, replay, solve, todayUTC } from '../../shared/floe';
 import {
   commentScore, dayForPost, enableFlair, getBoard, getHeat, getLevel, getMe, getStats,
-  listDays, markPlaying, markOpened, markHinted, postForDay, recordSolve, solvedMap, getFirstMoves, markSubscribed,
+  listDays, UserError, markPlaying, markOpened, markHinted, postForDay, recordSolve, solvedMap, getFirstMoves, markSubscribed,
   createCustom, customMeta, isCustomKey, listCustoms,
 } from '../core/store';
 
@@ -104,14 +104,15 @@ api.get('/results', async (c) => {
 });
 
 api.post('/comment', async (c) => {
-  const { day, message, text } = await c.req.json<{ day: string; message: string; text: string }>();
+  const { day, message } = await c.req.json<{ day: string; message: string }>();
   const username = await reddit.getCurrentUsername();
   if (!username) return c.json(err('Log in to comment'), 401);
   if (!okKey(day)) return c.json(err('Unknown day'), 400);
   try {
-    await commentScore(day, username, String(message ?? ''), String(text ?? '').slice(0, 400));
+    await commentScore(day, username, String(message ?? ''));
     return c.json({ ok: true });
   } catch (e) {
+    if (e instanceof UserError) return c.json(err(e.message), 400);
     console.error('comment failed', e);
     return c.json(err('Could not post the comment.'), 500);
   }

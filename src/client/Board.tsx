@@ -219,7 +219,7 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
       {!small &&
         lv.fish.map((f, i) => (mask & (1 << i) && !(quietMask & (1 << i)) ? <Burst key={`b${i}`} x={xy(lv, f)[0]} y={xy(lv, f)[1]} /> : null))}
       {route && route.length > 1 && (
-        <g className="route">
+        <g className="route" key={route.join(",")}>
           {route.slice(1).map((c, i) => {
             // light at the start, deep blue at the end
             const t = i / Math.max(1, route.length - 2);
@@ -235,6 +235,9 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
                 stroke={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${70 - 38 * t}%)`}
                 strokeWidth={9}
                 strokeLinecap="round"
+                pathLength={1}
+                className="seg"
+                style={{ animationDelay: `${i * 55}ms` }}
               />
             );
           })}
@@ -243,7 +246,7 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
               const [x, y] = xy(lv, c);
               const t = i / Math.max(1, (stops?.length ?? 1) - 1);
               return (
-                <g key={`st${i}`}>
+                <g key={`st${i}`} className="stop" style={{ animationDelay: `${((route.length - 1) * 55 * (i + 1)) / (stops?.length ?? 1)}ms` }}>
                   <circle cx={x + 50} cy={y + 56} r={14} fill={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${62 - 34 * t}%)`} stroke="#fff" strokeWidth={2.5} />
                   <text x={x + 50} y={y + 62} textAnchor="middle" fontSize={16} fontWeight={900} fill="#fff">
                     {i + 1}

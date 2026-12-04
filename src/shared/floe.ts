@@ -278,7 +278,7 @@ export const prettyDay = (day: string) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
-export const TIER_NAMES = ['Calm', 'Calm', 'Brisk', 'Brisk', 'Choppy', 'Stormy', 'Blizzard'];
+export const TIER_NAMES = ['Calm', 'Mild', 'Brisk', 'Breezy', 'Choppy', 'Stormy', 'Blizzard'];
 
 export const stars = (moves: number, par: number, hinted = false) =>
   Math.max(1, (moves <= par ? 3 : moves <= par + 2 ? 2 : 1) - (hinted ? 1 : 0));

@@ -1235,3 +1235,23 @@ button:focus-visible {
 .game.results .stage {
   height: clamp(230px, 42vh, 400px);
 }
+/* r07: the route draws itself in order */
+.route .seg {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 0.12s linear forwards;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.route .stop {
+  opacity: 0;
+  animation: stopin 0.2s ease-out forwards;
+}
+@keyframes stopin {
+  to {
+    opacity: 1;
+  }
+}
