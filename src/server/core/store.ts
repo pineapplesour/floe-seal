@@ -23,7 +23,31 @@ const k = {
   carved: (u: string, d: string) => `${V}carved:${u}:${d}`,
   hinted: (d: string) => `${V}hinted:${d}`, // hash user -> 1 (asked the server for a hint)
   opened: (d: string) => `${V}opened:${d}`, // hash user -> first open ms (timer fallback)
+  hub: `${V}hub`, // id of the pinned post that always shows today's floe
 };
+
+export async function hubPostId() {
+  return (await redis.get(k.hub)) ?? null;
+}
+
+// One pinned post that always opens the current floe, so a link to it never goes stale.
+export async function createHubPost() {
+  const existing = await hubPostId();
+  if (existing) return { id: existing, created: false };
+  const post = await reddit.submitCustomPost({
+    title: "Play today's Floe (this post always opens the current puzzle)",
+    entry: 'default',
+    postData: { hub: true },
+    textFallback: { text: "Floe, the daily ice puzzle. Open this post on new Reddit or the app to play today's floe." },
+  });
+  await redis.set(k.hub, post.id);
+  try {
+    await post.sticky(1);
+  } catch (e) {
+    console.error('sticky failed', e);
+  }
+  return { id: post.id, created: true };
+}
 
 export async function markOpened(day: string, username: string) {
   await redis.hSetNX(k.opened(day), username, String(Date.now()));
@@ -252,15 +276,18 @@ export async function scoreLine(day: string, username: string) {
   return `${name}: ${r.moves} slides (par ${r.par}) ${'★'.repeat(st)}${'☆'.repeat(3 - st)}${r.hinted ? ' with hints' : ''}${streak > 1 ? ` · ${streak}-day streak` : ''}`;
 }
 
-export async function commentScore(day: string, username: string, message: string) {
-  const postId = await postForDay(day);
+export async function commentScore(day: string, username: string, message: string, fromPost?: string) {
+  // on the always-today hub post, results are posted right there as top-level comments
+  const hub = await hubPostId();
+  const onHub = !!fromPost && fromPost === hub;
+  const postId = onHub ? hub : await postForDay(day);
   if (!postId) throw new UserError('No post for this day');
   if ((await redis.hGet(k.commented(day), username)) === '1') throw new UserError('Your score is already in the thread');
   const text = await scoreLine(day, username);
   const pin = await redis.get(k.pin(day));
   const msg = message.trim().slice(0, 500);
   const body = msg ? `${text}\n\n${msg}` : text;
-  const parent = msg || !pin ? postId : pin;
+  const parent = onHub || msg || !pin ? postId : pin;
   await reddit.submitComment({ id: parent as `t3_${string}`, text: body, runAs: 'USER' });
   await redis.hSet(k.commented(day), { [username]: '1' });
 }

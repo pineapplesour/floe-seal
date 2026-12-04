@@ -4,7 +4,7 @@ import type { ArchiveResponse, CarveRequest, CustomsResponse, DayResponse, Error
 import { addDays, puzzleNo, replay, solve, todayUTC } from '../../shared/floe';
 import {
   commentScore, dayForPost, enableFlair, getBoard, getHeat, getLevel, getMe, getStats,
-  listDays, UserError, markPlaying, markOpened, markHinted, postForDay, recordSolve, solvedMap, getFirstMoves, markSubscribed,
+  listDays, UserError, hubPostId, markPlaying, markOpened, markHinted, postForDay, recordSolve, solvedMap, getFirstMoves, markSubscribed,
   createCustom, customMeta, isCustomKey, listCustoms,
 } from '../core/store';
 
@@ -40,9 +40,11 @@ api.get('/day', async (c) => {
     if (username && !me?.solved) await markOpened(day, username).catch(() => undefined);
     const today = todayUTC();
     const meta = await customMeta(day);
+    const hub = await hubPostId();
+    const shownPost = hub && context.postId === hub ? hub : postId;
     return c.json<DayResponse>({
       day, no: meta ? 0 : puzzleNo(day), today, isToday: day === today, level, me, username, stats,
-      postId, subreddit: context.subredditName ?? '', nextResetMs: nextReset(),
+      postId: shownPost, subreddit: context.subredditName ?? '', nextResetMs: nextReset(),
       kind: meta ? 'custom' : 'daily', author: meta?.author, title: meta?.title,
     });
   } catch (e) {
@@ -109,7 +111,7 @@ api.post('/comment', async (c) => {
   if (!username) return c.json(err('Log in to comment'), 401);
   if (!okKey(day)) return c.json(err('Unknown day'), 400);
   try {
-    await commentScore(day, username, String(message ?? ''));
+    await commentScore(day, username, String(message ?? ''), context.postId);
     return c.json({ ok: true });
   } catch (e) {
     if (e instanceof UserError) return c.json(err(e.message), 400);
