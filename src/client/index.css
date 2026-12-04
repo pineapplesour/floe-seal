@@ -1232,3 +1232,6 @@ button:focus-visible {
 .game.results .hist {
   height: 64px;
 }
+.game.results .stage {
+  height: clamp(230px, 42vh, 400px);
+}
