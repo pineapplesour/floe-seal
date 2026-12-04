@@ -247,8 +247,8 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
               const t = i / Math.max(1, (stops?.length ?? 1) - 1);
               return (
                 <g key={`st${i}`} className="stop" style={{ animationDelay: `${((route.length - 1) * 55 * (i + 1)) / (stops?.length ?? 1)}ms` }}>
-                  <circle cx={x + 50} cy={y + 56} r={14} fill={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${62 - 34 * t}%)`} stroke="#fff" strokeWidth={2.5} />
-                  <text x={x + 50} y={y + 62} textAnchor="middle" fontSize={16} fontWeight={900} fill="#fff">
+                  <circle cx={x + 50} cy={y + 56} r={21} fill={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${62 - 34 * t}%)`} stroke="#fff" strokeWidth={3} />
+                  <text x={x + 50} y={y + 65} textAnchor="middle" fontSize={25} fontWeight={900} fill="#fff">
                     {i + 1}
                   </text>
                 </g>

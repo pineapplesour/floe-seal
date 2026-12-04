@@ -1,3 +1,7 @@
+import '@fontsource/nunito/latin-600.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/nunito/latin-900.css';
 import './index.css';
 
 import type { PointerEvent as RPointerEvent } from 'react';
@@ -545,7 +549,7 @@ export const App = () => {
       return 'Tap Hint again to see one slide. A hinted run loses a star and ranks after clean runs.';
     if (hint) return `Hint: slide ${DIR_WORD[hint]}. Hinted runs lose a star.`;
     if (run.moves.length === 0 && lv.cracks?.length)
-      return 'Weekend ice: a cracked tile breaks once you slide off it, then blocks like a rock. Swipe to start.';
+      return 'Rocks, edges and snow drifts stop you. Weekend twist: a cracked tile breaks once you slide off it, then blocks like a rock.';
     if (run.moves.length === 0)
       return 'Swipe or use the arrows. The seal keeps sliding until a rock, a snow drift or the edge stops it.';
     if (isWin(lv, run.pos, run.mask) && !busy) return '';
@@ -832,7 +836,7 @@ export const App = () => {
                   onClick={() => void askHint()}
                   disabled={busy}
                 >
-                  {hintArmed ? 'Sure?' : hints ? `Hint · ${hints}` : 'Hint'}
+                  {hintArmed ? 'Sure? −1★' : hints ? `Hint (used ${hints})` : 'Hint'}
                 </button>
               </div>
             </>

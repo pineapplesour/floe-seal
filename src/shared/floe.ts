@@ -260,7 +260,11 @@ export function generate(day: string, salt = ''): Level {
     if (!best || score > best.score) best = { lv: { ...c, par: s.par }, score };
     if (attempt > 250 && best) break;
   }
-  if (!best) return generate(day, salt + '+');
+  // practically never needed, but bounded: try a few new salts
+  if (!best) {
+    if (salt.length > 20) throw new Error('no floe for ' + day);
+    return generate(day, salt + '+');
+  }
   return best.lv;
 }
 

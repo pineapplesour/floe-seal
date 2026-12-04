@@ -8,7 +8,7 @@
   --fish-d: #e5562a;
   --gold: #ffd36b;
   --line: rgba(255, 255, 255, 0.12);
-  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #f2f8ff;
   background: var(--sea);
   -webkit-tap-highlight-color: transparent;
@@ -1266,4 +1266,7 @@ button:focus-visible {
 }
 .demo-board {
   touch-action: none;
+}
+body {
+  font-weight: 600;
 }

@@ -130,7 +130,14 @@ export async function getMe(username: string, day: string): Promise<Me> {
   let streak = Number(u.streak ?? 0);
   const last = u.last;
   const today = todayUTC();
-  if (last && last !== today && last !== addDays(today, -1)) streak = 0;
+  if (last && last !== today && last !== addDays(today, -1)) {
+    streak = 0;
+    // a lapsed streak should not keep showing as flair: reset it once
+    if (u.flair === '1' && u.streak !== '0') {
+      await redis.hSet(k.user(username), { streak: '0' });
+      await setStreakFlair(username, 0).catch(() => undefined);
+    }
+  }
   return {
     solved: !!res,
     moves: res?.moves,
