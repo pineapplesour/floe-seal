@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { context, reddit } from '@devvit/web/server';
 import type { ArchiveResponse, CarveRequest, CustomsResponse, DayResponse, ErrorResponse, ResultsResponse, SolveRequest, SolveResponse } from '../../shared/api';
-import { addDays, puzzleNo, todayUTC } from '../../shared/floe';
+import { addDays, puzzleNo, replay, solve, todayUTC } from '../../shared/floe';
 import {
   commentScore, dayForPost, enableFlair, getBoard, getHeat, getLevel, getMe, getStats,
   listDays, markPlaying, markOpened, markHinted, postForDay, recordSolve, solvedMap, getFirstMoves, markSubscribed,
@@ -59,10 +59,15 @@ api.post('/start', async (c) => {
 });
 
 api.post('/hint', async (c) => {
-  const { day } = await c.req.json<{ day: string }>();
+  const { day, moves } = await c.req.json<{ day: string; moves: string }>();
+  if (!okKey(day) || typeof moves !== 'string' || moves.length > 200) return c.json(err('Bad request'), 400);
+  const lv = await getLevel(day);
+  const r = replay(lv, moves);
+  if (!r) return c.json(err('Bad moves'), 400);
+  const s = solve({ ...lv, start: r.pos }, r.mask);
   const username = await reddit.getCurrentUsername();
-  if (username && okKey(day)) await markHinted(day, username);
-  return c.json({ ok: true });
+  if (username) await markHinted(day, username);
+  return c.json({ dir: s?.solution[0] ?? null });
 });
 
 api.post('/solve', async (c) => {

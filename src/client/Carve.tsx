@@ -6,10 +6,11 @@ import type { Level } from '../shared/floe';
 import { Board } from './Board';
 import { postJSON } from './net';
 
-type Tool = 'rock' | 'snow' | 'fish' | 'seal' | 'den' | 'ice';
+type Tool = 'rock' | 'snow' | 'crack' | 'fish' | 'seal' | 'den' | 'ice';
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'rock', label: 'Rock' },
   { id: 'snow', label: 'Snow' },
+  { id: 'crack', label: 'Crack' },
   { id: 'fish', label: 'Fish' },
   { id: 'seal', label: 'Seal' },
   { id: 'den', label: 'Den' },
@@ -19,24 +20,22 @@ const TOOLS: { id: Tool; label: string }[] = [
 // a solvable starting floe (par 8) to remix; it must be changed before posting
 const STARTER_CELLS =
   '.#..#...#....#..#.#..#........##....#..oo........#........##...';
-const STARTER = (): {
+type Draft = {
   cells: string[];
   start: number;
   den: number;
   fish: number[];
-} => ({
+  cracks: number[];
+};
+const STARTER = (): Draft => ({
   cells: [...STARTER_CELLS],
   start: 19,
   den: 60,
   fish: [44, 26, 47],
+  cracks: [],
 });
 
-const edits = (s: {
-  cells: string[];
-  start: number;
-  den: number;
-  fish: number[];
-}) => {
+const edits = (s: Draft) => {
   const b = STARTER();
   let n = 0;
   s.cells.forEach((c, i) => (n += c !== b.cells[i] ? 1 : 0));
@@ -44,7 +43,8 @@ const edits = (s: {
   if (s.den !== b.den) n++;
   n +=
     s.fish.filter((f) => !b.fish.includes(f)).length +
-    b.fish.filter((f) => !s.fish.includes(f)).length;
+    b.fish.filter((f) => !s.fish.includes(f)).length +
+    s.cracks.length;
   return n;
 };
 
@@ -62,6 +62,7 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
       start: st.start,
       den: st.den,
       fish: st.fish,
+      cracks: st.cracks,
       par: 0,
       tier: 3,
     }),
@@ -75,6 +76,7 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
       const cells = [...s.cells];
       let { start, den } = s;
       let fish = s.fish.filter((f) => f !== i);
+      let cracks = s.cracks.filter((c) => c !== i);
       const occupied = i === start || i === den;
       if (tool === 'rock' || tool === 'snow') {
         if (occupied) return s;
@@ -86,6 +88,15 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
             : cells[i] === 'o'
               ? '.'
               : 'o';
+      } else if (tool === 'crack') {
+        if (occupied) return s;
+        cells[i] = '.';
+        fish = s.fish.filter((f) => f !== i);
+        if (s.cracks.includes(i)) cracks = s.cracks.filter((c) => c !== i);
+        else if (s.cracks.length >= 4) {
+          showToast('Four cracks at most');
+          return s;
+        } else cracks = [...s.cracks, i];
       } else if (tool === 'ice') {
         if (occupied) return s;
         cells[i] = '.';
@@ -106,7 +117,7 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
         cells[i] = '.';
         den = i;
       }
-      return { cells, start, den, fish };
+      return { cells, start, den, fish, cracks };
     });
   };
 
@@ -137,6 +148,7 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
           start: level.start,
           den: level.den,
           fish: level.fish,
+          cracks: level.cracks,
           title,
         }
       );
@@ -221,7 +233,8 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
         </button>
       </div>
       <p className="muted small center-text">
-        Pick a tile, tap the ice. The solver checks every change. Your floe is
+        Pick a tile, tap the ice. Cracked ice breaks once the seal slides off
+        it. The solver checks every change. Your floe is
         posted from your account for everyone to play.
       </p>
     </div>

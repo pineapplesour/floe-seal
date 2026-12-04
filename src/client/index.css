@@ -1088,3 +1088,107 @@ button:focus-visible {
 .result > * {
   flex-shrink: 0;
 }
+
+/* r05 */
+.game.results .result {
+  overflow: visible;
+}
+@media (min-width: 700px) and (min-height: 480px) {
+  .game.results .body {
+    align-items: flex-start;
+  }
+  .game.results .stage {
+    position: sticky;
+    top: 0;
+    height: min(80vh, 640px);
+  }
+  .game.results .result {
+    overflow: visible;
+    justify-content: flex-start;
+  }
+  .game.results {
+    overflow-y: auto;
+  }
+}
+.demo {
+  animation: none;
+}
+.demo-card {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.controls .btn:disabled {
+  opacity: 0.7;
+  color: #9fb4c8;
+  border-color: rgba(159, 180, 200, 0.45);
+}
+.more {
+  display: flex;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px;
+}
+.more button {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #cfe2f3;
+}
+.more button.on {
+  background: #eaf4ff;
+  color: #10263f;
+}
+.card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fadein 0.2s ease-out;
+}
+.card p {
+  margin: 0;
+}
+.card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-actions .btn {
+  flex: 1;
+}
+.lb.dark li {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  padding: 6px 4px;
+  font-size: 14px;
+}
+.lb.dark li.me {
+  background: rgba(255, 122, 61, 0.18);
+}
+.lb.dark .rk,
+.lb.dark .tm {
+  color: #9fb4c8;
+}
+.tuck {
+  animation-name: tuck2;
+}
+@keyframes tuck2 {
+  to {
+    transform: translate(0, 20px) scale(0.5);
+  }
+}
+@media (min-width: 700px) and (min-height: 480px) {
+  .game.results .stage {
+    height: auto;
+    align-items: flex-start;
+  }
+  .game.results .stage .board {
+    height: auto;
+    max-height: calc(100vh - 90px);
+  }
+}

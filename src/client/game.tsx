@@ -182,7 +182,7 @@ export const App = () => {
   const [hints, setHints] = useState(0);
   const [customs, setCustoms] = useState<CustomsResponse | null>(null);
   const [archTab, setArchTab] = useState<'daily' | 'community'>('daily');
-  const [details, setDetails] = useState(false);
+  const [moreTab, setMoreTab] = useState<'routes' | 'board' | 'make' | null>(null);
   const [demo, setDemo] = useState(() => !seenDemo());
   const [sheet, setSheet] = useState<null | 'archive' | 'comment' | 'board'>(
     null
@@ -387,17 +387,24 @@ export const App = () => {
     setRestarts((n) => n + 1);
   }, [lv]);
 
-  const askHint = useCallback(() => {
-    if (!lv || !run || busy) return;
-    const s = solve({ ...lv, start: run.pos }, run.mask);
-    if (!s || !s.solution.length) {
-      showToast('No way forward from here. Restart and try a new line.');
-      return;
+  // hints come from the server, which also records that this run used one
+  const askHint = useCallback(async () => {
+    if (!lv || !run || busy || !data) return;
+    try {
+      const r = await postJSON<{ dir: Dir | null }>('/api/hint', {
+        day: data.day,
+        moves: run.moves,
+      });
+      if (!r.dir) {
+        showToast('No way forward from here. Restart and try a new line.');
+        return;
+      }
+      setHint(r.dir);
+      setHinted(true);
+      setHints((n) => n + 1);
+    } catch {
+      showToast('Could not reach the ice for a hint. Try again.');
     }
-    setHint(s.solution[0]!);
-    setHinted(true);
-    setHints((n) => n + 1);
-    if (data) void postJSON('/api/hint', { day: data.day }).catch(() => undefined);
   }, [lv, run, busy, data]);
 
   useEffect(() => {
@@ -485,6 +492,8 @@ export const App = () => {
       return 'The den is open. Stop inside it to finish.';
     if (run.moves.length > lv.par + 4 && !hinted)
       return 'Lost? Restart is free, or tap Hint for one nudge.';
+    if (busy) return 'Wheee...';
+    if (left > 0) return `${left} fish to go, then the den.`;
     return '';
   }, [lv, run, view, hint, busy, shownMask, hinted, full]);
 
@@ -754,7 +763,7 @@ export const App = () => {
                 </div>
                 <button
                   className="btn ghost small"
-                  onClick={askHint}
+                  onClick={() => void askHint()}
                   disabled={busy}
                 >
                   {hints ? `Hint · ${hints}` : 'Hint'}
@@ -824,44 +833,73 @@ export const App = () => {
                 </span>
               </div>
 
-              <button
-                className="details-toggle"
-                onClick={() => setDetails((v) => !v)}
-                aria-expanded={details}
-              >
-                {details ? 'Less' : 'More from today: routes, board, carve'}
-              </button>
-              {details && (
-                <div className="details">
-                  <div className="watch">
-                    <div className="watch-head">
-                      <b>Watch a route</b>
-                      <button
-                        className="link"
-                        onClick={() => setShowHeat((v) => !v)}
-                      >
-                        {showHeat ? 'Hide' : 'Show'} everyone&apos;s tracks
-                      </button>
-                    </div>
-                    <div className="chips">
-                      {watches.map((w) => (
-                        <button
-                          key={w.key}
-                          className={`chip sm${watching === w.key ? ' on' : ''}`}
-                          onClick={() => playGhost(w)}
-                        >
-                          {w.label}
-                        </button>
-                      ))}
-                    </div>
+              <div className="more" role="tablist" aria-label="More from today">
+                {(
+                  [
+                    ['routes', 'Routes'],
+                    ['board', 'Board'],
+                    ['make', 'Make one'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={moreTab === id}
+                    className={moreTab === id ? 'on' : ''}
+                    onClick={() => setMoreTab(moreTab === id ? null : id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {moreTab === 'routes' && (
+                <div className="card">
+                  <div className="watch-head">
+                    <b>Watch a route</b>
+                    <button
+                      className="link"
+                      onClick={() => setShowHeat((v) => !v)}
+                    >
+                      {showHeat ? 'Hide' : 'Show'} everyone&apos;s tracks
+                    </button>
                   </div>
-
+                  <div className="chips">
+                    {watches.map((w) => (
+                      <button
+                        key={w.key}
+                        className={`chip sm${watching === w.key ? ' on' : ''}`}
+                        onClick={() => playGhost(w)}
+                      >
+                        {w.label}
+                      </button>
+                    ))}
+                  </div>
                   {topFirst && firstTotal > 2 && (
                     <p className="muted small">
                       {Math.round((topFirst[1] / firstTotal) * 100)}% of solvers
                       opened by sliding {DIR_WORD[topFirst[0]]}.
                     </p>
                   )}
+                </div>
+              )}
+              {moreTab === 'board' && (
+                <div className="card">
+                  <ol className="lb dark">
+                    {(result?.board ?? []).slice(0, 5).map((b, i) => (
+                      <li
+                        key={b.user}
+                        className={b.user === data.username ? 'me' : ''}
+                      >
+                        <span className="rk">{i + 1}</span>
+                        <span className="nm">u/{b.user}</span>
+                        <span className="mv">
+                          {b.moves}
+                          {b.moves <= lv.par ? '★' : ''}
+                        </span>
+                        <span className="tm">{fmtSecs(b.secs)}</span>
+                      </li>
+                    ))}
+                  </ol>
                   {me && (
                     <p className="muted small">
                       You have crossed {me.played} floe
@@ -869,30 +907,41 @@ export const App = () => {
                       streak {me.maxStreak}.
                     </p>
                   )}
-                  <div className="row">
-                    <button className="link" onClick={() => setSheet('board')}>
-                      Day board
+                  <div className="card-actions">
+                    <button className="btn small" onClick={() => setSheet('board')}>
+                      Full board
                     </button>
                     {me && !me.flair && me.streak > 0 && (
-                      <button className="link" onClick={() => void flair()}>
-                        Show streak as flair
+                      <button className="btn small" onClick={() => void flair()}>
+                        Streak as flair
                       </button>
                     )}
+                  </div>
+                </div>
+              )}
+              {moreTab === 'make' && (
+                <div className="card">
+                  <p className="small">
+                    Build your own floe with rocks, snow, fish and cracked ice.
+                    The solver checks it as you go, and it gets its own post,
+                    board and score thread.
+                  </p>
+                  <div className="card-actions">
                     <button
-                      className="link"
+                      className="btn small primary"
+                      onClick={() => setView('carve')}
+                    >
+                      Carve a floe
+                    </button>
+                    <button
+                      className="btn small"
                       onClick={() => {
                         restart();
                         setPractice(true);
                         setView('play');
                       }}
                     >
-                      Replay
-                    </button>
-                    <button
-                      className="link strong"
-                      onClick={() => setView('carve')}
-                    >
-                      Carve your own floe
+                      Replay this one
                     </button>
                   </div>
                 </div>

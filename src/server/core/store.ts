@@ -269,7 +269,7 @@ const CELL_OK = /^[.#o]{63}$/;
 
 export async function createCustom(
   username: string,
-  spec: { cells: string; start: number; den: number; fish: number[]; title: string }
+  spec: { cells: string; start: number; den: number; fish: number[]; cracks?: number[]; title: string }
 ): Promise<{ postId: string; key: string; par: number } | { error: string }> {
   const { cells, start, den, fish } = spec;
   if (typeof cells !== 'string' || !CELL_OK.test(cells)) return { error: 'Bad board' };
@@ -277,7 +277,13 @@ export async function createCustom(
   if (!Array.isArray(fish) || fish.length < 1 || fish.length > 4) return { error: 'Place one to four fish' };
   if (spots.some((i) => !Number.isInteger(i) || i < 0 || i >= 63 || cells[i] !== '.')) return { error: 'Seal, den and fish need open ice' };
   if (new Set(spots).size !== spots.length) return { error: 'Two things share a tile' };
+  const cracks = spec.cracks ?? [];
+  if (!Array.isArray(cracks) || cracks.length > 4) return { error: 'Four cracks at most' };
+  if (cracks.some((i) => !Number.isInteger(i) || i < 0 || i >= 63 || cells[i] !== '.' || spots.includes(i)))
+    return { error: 'Cracks need open ice' };
+  if (new Set(cracks).size !== cracks.length) return { error: 'Two cracks share a tile' };
   const level: Level = { w: W, h: H, cells, start, den, fish, par: 0, tier: 3 };
+  if (cracks.length) level.cracks = cracks;
   const s = solve(level);
   if (!s) return { error: 'No way to finish this floe yet' };
   if (s.par < 3) return { error: 'Too easy: par must be at least 3' };

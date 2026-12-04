@@ -74,4 +74,4 @@ export type ErrorResponse = { status: 'error'; message: string };
 
 export type CustomEntry = { key: string; title: string; author: string; par: number; solvers: number; postId: string | null };
 export type CustomsResponse = { floes: CustomEntry[] };
-export type CarveRequest = { cells: string; start: number; den: number; fish: number[]; title: string };
+export type CarveRequest = { cells: string; start: number; den: number; fish: number[]; cracks?: number[]; title: string };
