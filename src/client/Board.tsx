@@ -191,8 +191,7 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
         return (
           <g key={`t${i}`}>
             <rect x={x + 3} y={y + 3} width={T - 6} height={T - 6} rx={14} fill={v > 0.5 ? '#e3f1fb' : '#dbecf8'} />
-            {v > 0.72 && !small && <path d={`M${x + 20},${y + 74} L${x + 44},${y + 50} M${x + 34},${y + 80} L${x + 52},${y + 62}`} stroke="#ffffff" strokeWidth={4} strokeLinecap="round" opacity={0.8} />}
-            {v < 0.12 && !small && <path d={`M${x + 60},${y + 20} l10,12 l-6,10 l12,8`} stroke="#bcd9ee" strokeWidth={2} fill="none" />}
+            {v > 0.8 && !small && <circle cx={x + 30} cy={y + 30} r={5} fill="#ffffff" opacity={0.7} />}
           </g>
         );
       })}
@@ -245,8 +244,8 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
               const t = i / Math.max(1, (stops?.length ?? 1) - 1);
               return (
                 <g key={`st${i}`}>
-                  <circle cx={x + 50} cy={y + 56} r={17} fill={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${62 - 34 * t}%)`} stroke="#fff" strokeWidth={3} />
-                  <text x={x + 50} y={y + 63} textAnchor="middle" fontSize={19} fontWeight={900} fill="#fff">
+                  <circle cx={x + 50} cy={y + 56} r={14} fill={`hsl(${205 + 10 * t}, ${55 + 15 * t}%, ${62 - 34 * t}%)`} stroke="#fff" strokeWidth={2.5} />
+                  <text x={x + 50} y={y + 62} textAnchor="middle" fontSize={16} fontWeight={900} fill="#fff">
                     {i + 1}
                   </text>
                 </g>

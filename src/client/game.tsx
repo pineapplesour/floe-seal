@@ -182,7 +182,7 @@ export const App = () => {
   const [hints, setHints] = useState(0);
   const [customs, setCustoms] = useState<CustomsResponse | null>(null);
   const [archTab, setArchTab] = useState<'daily' | 'community'>('daily');
-  const [moreTab, setMoreTab] = useState<'routes' | 'board' | 'make' | null>(null);
+  const [moreTab, setMoreTab] = useState<'routes' | 'board' | 'make' | null>('routes');
   const [demo, setDemo] = useState(() => !seenDemo());
   const [sheet, setSheet] = useState<null | 'archive' | 'comment' | 'board'>(
     null
@@ -792,7 +792,9 @@ export const App = () => {
               </div>
               <p className="line">
                 {solvedMoves <= lv.par
-                  ? 'You found the par line. '
+                  ? me?.hinted || hinted
+                    ? 'Par line, with a hint (one star off). '
+                    : 'You found the par line. '
                   : `${solvedMoves - lv.par} over par. `}
                 {stats.solvers >= 3
                   ? `${pctPar}% of ${stats.solvers} solvers did${sameCount > 1 ? `; ${sameCount - 1} other${sameCount > 2 ? 's' : ''} also took ${solvedMoves}.` : '.'}`

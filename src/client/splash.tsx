@@ -46,7 +46,7 @@ export const Splash = () => {
             <b>{lv.fish.length}</b> fish
           </span>
           <span>
-            <b>{d.stats.solvers}</b> crossed
+            <b>{d.stats.solvers}</b> solved
           </span>
         </div>
       )}
@@ -66,7 +66,7 @@ export const Splash = () => {
               <b>{d.me.streak}-day streak</b> ·{' '}
             </>
           ) : null}
-          {d.me.played} crossed · {d.me.pars} at par
+          {d.me.played} floe{d.me.played === 1 ? '' : 's'} solved · {d.me.pars} at par
         </p>
       )}
       <span className="splash-by">{d?.kind === 'custom' ? 'carved with Floe, the daily ice puzzle' : 'a daily puzzle by u/hbinpark_dev'}</span>

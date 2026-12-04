@@ -1,5 +1,5 @@
 // node --experimental-strip-types scripts/check-generator.ts
-import { addDays, generate, solve, tierForDay } from '../src/shared/floe.ts';
+import { addDays, generate, replay, solve, tierForDay, CRACKS_FROM } from '../src/shared/floe.ts';
 const ranges = [[5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 12], [11, 14]];
 let bad = 0;
 for (let i = 0; i < 180; i++) {
@@ -7,10 +7,12 @@ for (let i = 0; i < 180; i++) {
   const lv = generate(d);
   const s = solve(lv);
   const [lo, hi] = ranges[tierForDay(d)]!;
-  if (!s || s.par !== lv.par || s.ways !== 1 || s.par < lo! || s.par > hi!) {
+  const weekend = d >= CRACKS_FROM && tierForDay(d) >= 5;
+  const crossed = s && lv.cracks ? lv.cracks.some((c) => replay(lv, s.solution.join(''))!.trail.includes(c)) : false;
+  if (!s || s.par !== lv.par || s.ways !== 1 || s.par < lo! || s.par > hi! || (weekend && !crossed)) {
     bad++;
     console.log('FAIL', d, s?.par, s?.ways);
-  }
+  } else console.log(d, 'tier', tierForDay(d), 'par', lv.par, 'fish', lv.fish.length, lv.cracks ? `cracks ${lv.cracks.length} (best line crosses one)` : '');
 }
-console.log(bad ? `${bad} failures` : '180 days OK: in range, one optimal line each');
+console.log(bad ? `${bad} failures` : '180 days OK: par in the weekday range, exactly one optimal line each, every weekend floe from 2026-12-05 has cracks on its best line');
 process.exit(bad ? 1 : 0);

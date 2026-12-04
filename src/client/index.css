@@ -1192,3 +1192,43 @@ button:focus-visible {
     max-height: calc(100vh - 90px);
   }
 }
+/* r06 */
+.demo {
+  background: rgba(6, 18, 33, 0.96);
+}
+.crack rect {
+  stroke: #4f86b3;
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+}
+.crack path {
+  animation: creak 2.4s ease-in-out infinite;
+}
+@keyframes creak {
+  0%,
+  86%,
+  100% {
+    transform: translate(0, 0);
+  }
+  90% {
+    transform: translate(1.5px, 0);
+  }
+  94% {
+    transform: translate(-1.5px, 0);
+  }
+}
+@keyframes tuck2 {
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(0, 22px) scale(0.35);
+    opacity: 0;
+  }
+}
+.game.results .stage {
+  height: clamp(200px, 36vh, 380px);
+}
+.game.results .hist {
+  height: 64px;
+}
