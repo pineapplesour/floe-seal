@@ -294,8 +294,8 @@ export async function createCustom(
     String(spec.title ?? '')
       .replace(/https?:\/\/\S+/gi, '')
       .replace(/\b[ur]\/\w+/gi, '')
-      .replace(/[\[\]()*_`~>#|\\<{}^]/g, '')
-      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .replace(/[[\]()*_`~>#|\\<{}^]/g, '')
+      .replace(/\p{Cc}/gu, '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 60) || 'Untitled floe';
