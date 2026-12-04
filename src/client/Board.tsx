@@ -57,6 +57,20 @@ const Crack = ({ x, y }: { x: number; y: number }) => (
   </g>
 );
 
+// a current: slide onto it and it turns you its way
+const ROT: Record<string, number> = { '>': 0, v: 90, '<': 180, '^': -90 };
+const Current = ({ x, y, rot }: { x: number; y: number; rot: number }) => (
+  <g className="current">
+    <rect x={x + 3} y={y + 3} width={T - 6} height={T - 6} rx={14} fill="#bfe9ef" stroke="#3fb6c9" strokeWidth={4} />
+    <g transform={`rotate(${rot} ${x + 50} ${y + 50})`}>
+      <g className="flow">
+        <path d={`M${x + 22},${y + 32} L${x + 40},${y + 50} L${x + 22},${y + 68}`} stroke="#1b8aa0" strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={`M${x + 50},${y + 32} L${x + 68},${y + 50} L${x + 50},${y + 68}`} stroke="#1b8aa0" strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={0.6} />
+      </g>
+    </g>
+  </g>
+);
+
 // broken ice: open water that blocks like a rock
 const Water = ({ x, y }: { x: number; y: number }) => (
   <g className="water">
@@ -210,6 +224,7 @@ const BoardInner = ({ level: lv, pos, mask, trail, slideMs, face, mood, heat, hi
         const [x, y] = xy(lv, i);
         if (c === '#') return <Rock key={`r${i}`} x={x} y={y} i={i} />;
         if (c === 'o') return <Snow key={`s${i}`} x={x} y={y} />;
+        if (c && ROT[c] !== undefined) return <Current key={`u${i}`} x={x} y={y} rot={ROT[c]!} />;
         return null;
       })}
       <Den x={xy(lv, lv.den)[0]} y={xy(lv, lv.den)[1]} open={(mask & full) === full} left={lv.fish.length - bitCount(mask & full)} />

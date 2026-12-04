@@ -1270,3 +1270,19 @@ button:focus-visible {
 body {
   font-weight: 600;
 }
+/* r10: currents */
+.current .flow {
+  animation: flow 1.4s ease-in-out infinite;
+}
+@keyframes flow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+.controls .btn {
+  white-space: nowrap;
+}

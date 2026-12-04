@@ -323,7 +323,7 @@ export async function markSubscribed(username: string) {
   await redis.hSet(k.user(username), { sub: '1' });
 }
 
-const CELL_OK = /^[.#o]{63}$/;
+const CELL_OK = /^[.#o^>v<]{63}$/;
 
 export async function createCustom(
   username: string,

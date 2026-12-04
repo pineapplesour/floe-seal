@@ -197,6 +197,22 @@ const Tip = ({ text }: { text: string }) => (
   </div>
 );
 
+// split a slide into straight legs (currents can turn the seal mid-slide)
+const legs = (from: number, path: number[]) => {
+  const out: { end: number; n: number; dir: Dir }[] = [];
+  let prev = from;
+  for (const c of path) {
+    const dir: Dir = c === prev + 1 ? 'R' : c === prev - 1 ? 'L' : c > prev ? 'D' : 'U';
+    const last = out[out.length - 1];
+    if (last && last.dir === dir) {
+      last.end = c;
+      last.n++;
+    } else out.push({ end: c, n: 1, dir });
+    prev = c;
+  }
+  return out;
+};
+
 const countBits = (n: number) => {
   let c = 0;
   while (n) {
@@ -232,6 +248,7 @@ export const App = () => {
   const [hint, setHint] = useState<Dir | null>(null);
   const [hinted, setHinted] = useState(false);
   const [hintArmed, setHintArmed] = useState(false);
+  const [seg, setSeg] = useState<{ pos: number; ms: number } | null>(null);
   const [restarts, setRestarts] = useState(0);
   const [bump, setBump] = useState<Dir | null>(null);
   const [result, setResult] = useState<SolveResponse | ResultsResponse | null>(
@@ -377,6 +394,22 @@ export const App = () => {
       if (d === 'R') setFace(1);
       const ms = 90 + r.path.length * STEP_MS;
       setSlideMs(ms);
+      const L = legs(run.pos, r.path);
+      if (L.length > 1) {
+        // ride the currents leg by leg
+        setSeg({ pos: L[0]!.end, ms: 90 + L[0]!.n * STEP_MS });
+        let at = 90 + L[0]!.n * STEP_MS;
+        for (const leg of L.slice(1)) {
+          const t = at;
+          window.setTimeout(() => {
+            setSeg({ pos: leg.end, ms: leg.n * STEP_MS });
+            if (leg.dir === 'L') setFace(-1);
+            if (leg.dir === 'R') setFace(1);
+          }, t);
+          at += leg.n * STEP_MS;
+        }
+        window.setTimeout(() => setSeg(null), ms + 20);
+      }
       setMood('slide');
       setBusy(true);
       sfx.slide(r.path.length);
@@ -529,10 +562,16 @@ export const App = () => {
         if (!r.moved) break;
         if (ch === 'L') f = -1;
         if (ch === 'R') f = 1;
-        const ms = 90 + r.path.length * STEP_MS;
-        const g = { pos: r.to, ms, face: f };
-        ghostTimers.current.push(window.setTimeout(() => setGhost(g), at));
-        at += ms + 160;
+        let t = at;
+        for (const [li, leg] of legs(pos, r.path).entries()) {
+          if (leg.dir === 'L') f = -1;
+          if (leg.dir === 'R') f = 1;
+          const legMs = (li === 0 ? 90 : 0) + leg.n * STEP_MS;
+          const g = { pos: leg.end, ms: legMs, face: f };
+          ghostTimers.current.push(window.setTimeout(() => setGhost(g), t));
+          t += legMs;
+        }
+        at = t + 160;
         pos = r.to;
         mask = r.mask;
       }
@@ -548,6 +587,8 @@ export const App = () => {
     if (hintArmed)
       return 'Tap Hint again to see one slide. A hinted run loses a star and ranks after clean runs.';
     if (hint) return `Hint: slide ${DIR_WORD[hint]}. Hinted runs lose a star.`;
+    if (run.moves.length === 0 && /[\^>v<]/.test(lv.cells))
+      return 'Rocks, edges and snow drifts stop you. Midweek twist: a current arrow turns you its way and you keep sliding.';
     if (run.moves.length === 0 && lv.cracks?.length)
       return 'Rocks, edges and snow drifts stop you. Weekend twist: a cracked tile breaks once you slide off it, then blocks like a rock.';
     if (run.moves.length === 0)
@@ -774,11 +815,11 @@ export const App = () => {
           >
             <Board
               level={lv}
-              pos={run.pos}
+              pos={seg?.pos ?? run.pos}
               mask={shownMask}
               quietMask={quietMask}
               trail={view === 'play' ? run.trail : []}
-              slideMs={slideMs}
+              slideMs={seg?.ms ?? slideMs}
               face={face}
               mood={mood}
               hint={hint}

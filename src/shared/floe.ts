@@ -4,13 +4,15 @@
 // Collect every fish, then stop in the den.
 // Weekend floes add cracked ice: it gives way once you slide off it and then
 // blocks like a rock for the rest of the run.
+// Midweek floes add currents ('^' '>' 'v' '<'): sliding onto one turns you to
+// its direction and you keep sliding.
 
 export type Dir = 'U' | 'D' | 'L' | 'R';
 export const DIRS: Dir[] = ['U', 'R', 'D', 'L'];
 const DX: Record<Dir, number> = { U: 0, D: 0, L: -1, R: 1 };
 const DY: Record<Dir, number> = { U: -1, D: 1, L: 0, R: 0 };
 
-// '.' ice, '#' rock, 'o' snow (you stop on it)
+// '.' ice, '#' rock, 'o' snow (you stop on it), '^' '>' 'v' '<' current
 export type Level = {
   w: number;
   h: number;
@@ -38,7 +40,11 @@ export const isBroken = (lv: Pick<Level, 'fish' | 'cracks'>, mask: number, cell:
   return ci >= 0 && !!(mask & brokenBit(lv, ci));
 };
 
-export function slide(lv: Level, from: number, dir: Dir, mask: number): SlideResult {
+export const CURRENT: Record<string, Dir> = { '^': 'U', '>': 'R', v: 'D', '<': 'L' };
+
+export function slide(lv: Level, from: number, dir0: Dir, mask: number): SlideResult {
+  let dir = dir0;
+  let guard = lv.w * lv.h * 4; // currents can form a loop; the ice gives up eventually
   let x = from % lv.w;
   let y = Math.floor(from / lv.w);
   const path: number[] = [];
@@ -47,6 +53,7 @@ export function slide(lv: Level, from: number, dir: Dir, mask: number): SlideRes
   const cracks = lv.cracks ?? [];
   let cur = from;
   for (;;) {
+    if (--guard < 0) break;
     const nx = x + DX[dir];
     const ny = y + DY[dir];
     if (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h) break;
@@ -68,6 +75,8 @@ export function slide(lv: Level, from: number, dir: Dir, mask: number): SlideRes
     const f = lv.fish.indexOf(ni);
     if (f >= 0) m |= 1 << f;
     if (c === 'o' || ni === lv.den) break;
+    const turn = CURRENT[c!];
+    if (turn) dir = turn;
   }
   const to = y * lv.w + x;
   return { moved: path.length > 0, to, path, mask: m };
@@ -192,8 +201,11 @@ export function tierForDay(day: string) {
 // weekend floes (from the first Saturday on) bring cracked ice
 export const CRACKS_FROM = '2026-12-05';
 const crackCount = (day: string, tier: number) => (day >= CRACKS_FROM && tier >= 5 ? 2 : 0);
+// Wednesday and Thursday floes (from the second week on) bring currents
+export const CURRENTS_FROM = '2026-12-09';
+const currentCount = (day: string, tier: number) => (day >= CURRENTS_FROM && (tier === 2 || tier === 3) ? 2 : 0);
 
-function candidate(r: () => number, tier: number, nCracks = 0): Omit<Level, 'par'> {
+function candidate(r: () => number, tier: number, nCracks = 0, nCurrents = 0): Omit<Level, 'par'> {
   const t = TIERS[tier]!;
   const n = W * H;
   const cells = new Array<string>(n).fill('.');
@@ -224,6 +236,7 @@ function candidate(r: () => number, tier: number, nCracks = 0): Omit<Level, 'par
     cells[c] = 'C';
     cracks.push(c);
   }
+  for (let i = 0; i < nCurrents; i++) cells[free()] = '^>v<'[Math.floor(r() * 4)]!;
   const clean = cells
     .map((c) => (c === 'S' || c === 'D' || c === 'F' || c === 'C' ? '.' : c))
     .join('');
@@ -239,7 +252,8 @@ export function generate(day: string, salt = ''): Level {
   let best: { lv: Level; score: number } | null = null;
   for (let attempt = 0; attempt < 1500; attempt++) {
     const nc = crackCount(day, tier);
-    const c = candidate(r, tier, nc);
+    const nu = currentCount(day, tier);
+    const c = candidate(r, tier, nc, nu);
     const s = solve(c);
     if (!s) continue;
     if (nc) {
@@ -248,6 +262,13 @@ export function generate(day: string, salt = ''): Level {
       const run = replay({ ...c, par: s.par }, s.solution.join(''));
       if (!run || !c.cracks!.some((x) => run.trail.includes(x))) continue;
       const plain = solve({ ...c, cracks: [] });
+      if (plain && plain.par === s.par && plain.solution.join('') === s.solution.join('')) continue;
+    }
+    if (nu) {
+      // the best line must ride a current, and the floe must play differently without them
+      const run = replay({ ...c, par: s.par }, s.solution.join(''));
+      if (!run || !run.trail.some((x) => CURRENT[c.cells[x]!])) continue;
+      const plain = solve({ ...c, cells: c.cells.replace(/[\^>v<]/g, '.') });
       if (plain && plain.par === s.par && plain.solution.join('') === s.solution.join('')) continue;
     }
     if (s.par < t.par[0]! || s.par > t.par[1]!) continue;

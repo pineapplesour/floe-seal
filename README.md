@@ -9,6 +9,7 @@ Floe is a bite-sized daily puzzle that lives inside a Reddit post. Every day at 
 - Slide over every **fish** to catch it.
 - The den is sealed with a snow door. Catching the last fish melts it; then slide into the den to finish.
 - **Weekend ice cracks.** Saturday and Sunday floes add cracked tiles. A cracked tile holds once, then breaks into open water as soon as you slide off it, and blocks like a rock for the rest of the run. The order of your slides matters.
+- **Midweek currents.** From the second week on, Wednesday and Thursday floes add current arrows. Slide onto one and it turns you its way, and you keep sliding.
 - Try to finish in **par**: the fewest slides possible. Par is computed by a solver, so it is always reachable.
 
 New players first play a tiny three-slide tutorial floe (swipe or arrows) before their first real puzzle.
@@ -18,7 +19,7 @@ Stuck? **Restart** is free. **Hint** shows the next best slide, but your run is 
 ## The daily loop
 
 - **Same puzzle for everyone.** Each day's floe is generated from the date and checked by a breadth-first solver: it must be solvable, the fish must matter, and there must be exactly one optimal line (checked over 180 days of generated puzzles).
-- **A weekly difficulty curve.** Seven named levels, Calm, Mild, Brisk, Breezy, Choppy, Stormy and Blizzard: Calm ice on Monday (par 5-6, two fish) builds to a Blizzard on Sunday (par 11-14, four fish). Weekend floes bring cracked ice, and the generator only keeps a weekend floe if its best line really crosses a crack.
+- **A weekly difficulty curve.** Seven named levels, Calm, Mild, Brisk, Breezy, Choppy, Stormy and Blizzard: Calm ice on Monday (par 5-6, two fish) builds to a Blizzard on Sunday (par 11-14, four fish). Weekend floes bring cracked ice and Wednesday/Thursday floes bring currents; the generator only keeps such a floe if its best line really uses the twist.
 - **Your first finish is your score.** You can replay for fun, but the board keeps your first solve.
 - **Results card:** your slides vs par, stars, how many players found par and a histogram of everyone's results, with your route drawn on the board as numbered steps. Routes, the day board and the editor sit one tap below under "More from today".
 - **Everyone's tracks:** after you finish, the ice shows where solvers went, plus how most people opened ("58% slid right first").

@@ -6,11 +6,13 @@ import type { Level } from '../shared/floe';
 import { Board } from './Board';
 import { postJSON } from './net';
 
-type Tool = 'rock' | 'snow' | 'crack' | 'fish' | 'seal' | 'den' | 'ice';
+type Tool = 'rock' | 'snow' | 'crack' | 'current' | 'fish' | 'seal' | 'den' | 'ice';
+const NEXT_CURRENT: Record<string, string> = { '.': '>', '>': 'v', v: '<', '<': '^', '^': '.' };
 const TOOLS: { id: Tool; label: string }[] = [
   { id: 'rock', label: 'Rock' },
   { id: 'snow', label: 'Snow' },
   { id: 'crack', label: 'Crack' },
+  { id: 'current', label: 'Current' },
   { id: 'fish', label: 'Fish' },
   { id: 'seal', label: 'Seal' },
   { id: 'den', label: 'Den' },
@@ -88,6 +90,9 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
             : cells[i] === 'o'
               ? '.'
               : 'o';
+      } else if (tool === 'current') {
+        if (occupied) return s;
+        cells[i] = NEXT_CURRENT[cells[i]!] ?? '>';
       } else if (tool === 'crack') {
         if (occupied) return s;
         cells[i] = '.';
@@ -234,7 +239,7 @@ export const Carve = ({ onClose }: { onClose: () => void }) => {
       </div>
       <p className="muted small center-text">
         Pick a tile, tap the ice. Cracked ice breaks once the seal slides off
-        it. The solver checks every change. Your floe is
+        it; tap a current again to turn it. The solver checks every change. Your floe is
         posted from your account for everyone to play.
       </p>
     </div>
